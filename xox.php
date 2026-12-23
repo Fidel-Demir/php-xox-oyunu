@@ -3,7 +3,8 @@
 session_start();
 
 $kilit = "";
-$butonRenk ??= 0;
+$butonRenk = 0;
+$butonClass ??= "";
 
 if (!isset($_SESSION["tahta"])){
     $_SESSION["tahta"] = ['', '', '', '', '', '', '', '', ''];
@@ -17,16 +18,17 @@ $ksiralar = [
     [2,4,6], [2,5,8], [3,4,5], [6,7,8]
 ];
 
-
 function kazananBelirleme(array $ksiralar, array $tahta){
     foreach ($ksiralar as [$x, $y, $z]){
-         if ($tahta[$x] != "" && $tahta[$x] == $tahta[$y] && $tahta[$y] == $tahta[$z]){ return [1, [$x, $y, $z]]; }
+         if ($tahta[$x] != "" && $tahta[$x] == $tahta[$y] && $tahta[$y] == $tahta[$z])
+            { $_SESSION["kazanan"] = $_SESSION["sira"];  $_SESSION["kazananButonlar"] = [$x, $y, $z]; return;}
     }
     if (!in_array("", $_SESSION["tahta"])){
-        return [2, ''];
+        $_SESSION["kazanan"] = "beraberlik";
+        return;
     }
 }
-    
+  
 $t = $_SESSION["tahta"];
 if (isset($_POST["hucre"]) && $_SESSION["kazanan"] == ""){
     $i = $_POST["hucre"];
@@ -35,9 +37,7 @@ if (isset($_POST["hucre"]) && $_SESSION["kazanan"] == ""){
         $_SESSION["tahta"][$i] = $_SESSION["sira"];
         $t = $_SESSION["tahta"];
 
-        [$sonuc, $kazananUclu] = kazananBelirleme($ksiralar, $t);
-        if ($sonuc == 1){$butonRenk = $_SESSION["kazanan"] = $_SESSION["sira"]; $_SESSION["kazananButonlar"] = $kazananUclu;}
-        elseif ($sonuc == 2){$butonRenk = "b"; $kilit = "disabled";}
+        kazananBelirleme($ksiralar, $t);
 
         $_SESSION["sira"] = $_SESSION["sira"] == "X" ? "O": "X";
     }
@@ -45,13 +45,15 @@ if (isset($_POST["hucre"]) && $_SESSION["kazanan"] == ""){
 
 if ($_SESSION["kazanan"] != ""){
     $kilit = "disabled";
+    if ($_SESSION["kazanan"] == "X"){$butonRenk = "x";}
+    elseif ($_SESSION["kazanan"] == "O"){$butonRenk = "o";}
+    else{$butonRenk = "beraberlik";}
 }
 
 if (isset($_POST["sifirla"])){
     unset($_SESSION["tahta"], $_SESSION["sira"], $_SESSION["kazanan"], $_SESSION["kazananButonlar"]);
     header('Location: ' . $_SERVER['PHP_SELF']); exit;
 }
-
 ?>
 <html>
 <head>
@@ -94,7 +96,7 @@ if (isset($_POST["sifirla"])){
             width: 110px;
             height: 110px;
             background-color: green;
-            color: white;
+            color: white !important;
             border: 1px solid #a1a1a1;
             font-size: 32px;
         }
@@ -102,7 +104,7 @@ if (isset($_POST["sifirla"])){
             width: 110px;
             height: 110px;
             background-color: blue;
-            color: white;
+            color: white !important;
             border: 1px solid #a1a1a1;
             font-size: 32px;
         }
@@ -110,7 +112,7 @@ if (isset($_POST["sifirla"])){
             width: 110px;
             height: 110px;
             background-color: #ffc107;
-            color: white;
+            color: black;
             border: 1px solid #a1a1a1;
             font-size: 32px;
         }
@@ -124,16 +126,17 @@ if (isset($_POST["sifirla"])){
 $valueSayaci = 0;
 for ($i = 0; $i < 3; $i++){
     $tahta = $_SESSION["tahta"];
-    $butonClass ??= "";
     ?>
         <div>
             <?php 
                 for ($j = 0; $j < 3; $j++){
+                    $butonClass = ($butonRenk == "beraberlik") ? "beraberlik" : "";
                     if (in_array($valueSayaci, $_SESSION["kazananButonlar"])){
                         $butonClass = ($tahta[$valueSayaci] == "X") ? "x": "o";
                     }
                     ?> <button class="<?= $butonClass ?>" <?= $kilit ?> name="hucre" value="<?= $valueSayaci ?>"><?= $tahta[$valueSayaci] ?? '' ?>
-                </button><?php $valueSayaci+=1;$butonClass = ($butonRenk == "b") ? "beraberlik" : "";
+                </button><?php 
+                $valueSayaci+=1;
                 }
         ?>
         </div>
@@ -142,7 +145,6 @@ for ($i = 0; $i < 3; $i++){
 ?>
         <button id="sifirlama_butonu" name="sifirla">Sıfırla </button>
     </div>
-    
 </form>
 </body>
 </html>
